@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}EDITOR — _LOG{% endblock %}
+
+{% block content %}
+<section class="editor-section">
+    <div class="editor-header">
+        <h2>{% if post %}EDIT_EXISTING_POST{% else %}CREATE_NEW_POST{% endif %}</h2>
+        <a href="/admin" class="back-link">CANCEL_</a>
+    </div>
+
+    {% if error %}
+    <div class="error-banner">
+        <span>ERROR: {{ error }}</span>
+    </div>
+    {% endif %}
+
+    <form id="blog-form" action="{{ action }}" method="POST">
+        <div class="form-group">
+            <label for="title">TITLE_</label>
+            <input type="text" id="title" name="title" value="{{ post.title if post else '' }}" required placeholder="Enter post title..." autocomplete="off">
+        </div>
+
+        <div class="editor-layout">
+            <div class="editor-pane write-pane">
+                <div class="pane-header">
+                    <label for="content">CONTENT_ (MARKDOWN)</label>
+                    <div class="editor-toolbar">
+                        <input type="file" id="image-file-input" accept="image/*" style="display: none;">
+                        <button type="button" id="insert-image-btn" class="toolbar-btn">ADD_IMAGE</button>
+                    </div>
+                </div>
+                <textarea id="content" name="content" required placeholder="Write your markdown content here..." rows="20">{{ post.content if post else '' }}</textarea>
+            </div>
+            
+            <div class="editor-pane preview-pane">
+                <div class="pane-header">
+                    <span>LIVE_PREVIEW</span>
+                </div>
+                <div id="preview-area" class="post-body">
+                    <!-- Markdown preview will render here -->
+                </div>
+            </div>
+        </div>
+
+        <div class="publishing-controls">
+            <button type="submit" class="btn-submit">PUBLISH_POST_</button>
+        </div>
+    </form>
+</section>
+
+<!-- Include marked.js for client-side markdown preview in editor -->
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="/static/js/editor.js"></script>
+{% endblock %}

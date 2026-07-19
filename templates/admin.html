@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}ADMIN — _LOG{% endblock %}
+
+{% block content %}
+<section class="admin-section">
+    {% if not authenticated %}
+        <div class="admin-login-card">
+            <h2>ADMIN_ACCESS_REQUIRED</h2>
+            {% if error %}
+                <div class="error-banner">
+                    <span>ERROR: {{ error }}</span>
+                </div>
+            {% endif %}
+            <form action="/admin" method="POST" class="brutalist-form">
+                <div class="form-group">
+                    <label for="password">ADMIN_PASSWORD_</label>
+                    <input type="password" id="password" name="password" required placeholder="Enter password to enter dashboard..." autofocus>
+                </div>
+                <button type="submit" class="btn-submit">AUTHENTICATE_</button>
+            </form>
+        </div>
+    {% else %}
+        <div class="admin-dashboard">
+            <div class="dashboard-header">
+                <h2>ADMIN_DASHBOARD</h2>
+                <div class="dashboard-actions">
+                    <a href="/write" class="btn-primary">CREATE_NEW_POST</a>
+                    <a href="/admin/backup" class="btn-secondary">DOWNLOAD_BACKUP</a>
+                </div>
+            </div>
+            
+            <div class="brutalist-divider"></div>
+            
+            <h3>EXISTING_POSTS_</h3>
+            <div class="admin-posts-list">
+                {% if posts %}
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 15%;">DATE</th>
+                                <th style="width: 70%;">TITLE</th>
+                                <th style="width: 15%; text-align: center;">ACTION</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for post in posts %}
+                                <tr>
+                                    <td data-label="DATE">{{ post.created_at[:10] }}</td>
+                                    <td data-label="TITLE"><a href="/post/{{ post.slug }}" target="_blank" class="post-preview-link">{{ post.title }}</a></td>
+                                    <td data-label="ACTION" style="text-align: center;"><a href="/edit/{{ post.slug }}" class="edit-link">EDIT</a></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <div class="empty-state">
+                        <p>No posts published yet.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

@@ -3,6 +3,7 @@ import shutil
 import uuid
 import io
 import zipfile
+import hashlib
 from pathlib import Path
 from backup import parse_backup, MAX_ARCHIVE_SIZE
 from fastapi import FastAPI, Request, Form, File, UploadFile, HTTPException
@@ -31,6 +32,13 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 
 # Setup Jinja2 templates
 templates = Jinja2Templates(directory="templates")
+
+# Change asset URLs whenever their contents change so deployments bypass stale caches.
+asset_urls = {}
+for asset_name in ("css/style.css", "js/editor.js", "js/admin.js"):
+    digest = hashlib.sha256(Path("static", asset_name).read_bytes()).hexdigest()[:12]
+    asset_urls[asset_name] = f"/static/{asset_name}?v={digest}"
+templates.env.globals["asset_urls"] = asset_urls
 
 # Markdown filter for templates
 def render_markdown(text: str) -> str:

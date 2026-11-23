@@ -14,7 +14,7 @@
 <div class="backup-card"><span class="card-label">EXPORT</span><h3>A copy to keep.</h3><p>Download all your posts and uploaded images in one ZIP file.</p><a href="/admin/backup" class="btn-secondary">Download backup</a></div>
 <div class="backup-card"><span class="card-label">IMPORT</span><h3>Pick up where you left off.</h3><p>Restore a blog backup. Existing posts and files are kept; only missing items are added.</p><form id="restore-form" action="/admin/restore" method="POST" enctype="multipart/form-data"><label for="backup-file" class="sr-only">Backup ZIP file (maximum 50 MB)</label><input type="file" id="backup-file" name="file" accept=".zip,application/zip" required><button type="submit" class="btn-secondary" id="restore-button">Restore backup</button></form></div>
 </div><div id="restore-status" role="status" aria-live="polite" hidden></div></section>
-<script src="/static/js/admin.js" defer></script>
+<script src="{{ asset_urls['js/admin.js'] }}" defer></script>
 {% endif %}
 </section>
 {% endblock %}

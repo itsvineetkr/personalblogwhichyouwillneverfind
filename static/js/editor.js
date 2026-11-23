@@ -29,7 +29,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const formData = new FormData();
         formData.append("file", file);
 
-        insertImageBtn.innerText = "UPLOADING...";
+        insertImageBtn.innerText = "Uploading…";
         insertImageBtn.disabled = true;
 
         try {
@@ -62,9 +62,9 @@ document.addEventListener("DOMContentLoaded", () => {
             updatePreview();
         } catch (error) {
             console.error("Image upload error:", error);
-            alert(`UPLOAD_FAILED: ${error.message}`);
+            alert(`Upload failed: ${error.message}`);
         } finally {
-            insertImageBtn.innerText = "ADD_IMAGE";
+            insertImageBtn.innerText = "Add image";
             insertImageBtn.disabled = false;
             imageFileInput.value = ""; // Reset file input
         }

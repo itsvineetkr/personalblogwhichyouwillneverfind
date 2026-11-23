@@ -90,3 +90,16 @@ async def update_post(slug: str, title: str, content: str):
             }
         }
     )
+
+
+async def restore_posts(posts):
+    """Idempotently import missing posts while preserving original dates and URLs."""
+    restored = 0
+    for post in posts:
+        result = await posts_collection.update_one(
+            {"slug": post["slug"]},
+            {"$setOnInsert": {**post, "updated_at": post["created_at"]}},
+            upsert=True,
+        )
+        restored += result.upserted_id is not None
+    return restored

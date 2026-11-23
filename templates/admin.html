@@ -1,65 +1,20 @@
 {% extends "base.html" %}
-
-{% block title %}ADMIN — _LOG{% endblock %}
-
+{% block title %}Dashboard — _LOG{% endblock %}
 {% block content %}
 <section class="admin-section">
-    {% if not authenticated %}
-        <div class="admin-login-card">
-            <h2>ADMIN_ACCESS_REQUIRED</h2>
-            {% if error %}
-                <div class="error-banner">
-                    <span>ERROR: {{ error }}</span>
-                </div>
-            {% endif %}
-            <form action="/admin" method="POST" class="brutalist-form">
-                <div class="form-group">
-                    <label for="password">ADMIN_PASSWORD_</label>
-                    <input type="password" id="password" name="password" required placeholder="Enter password to enter dashboard..." autofocus>
-                </div>
-                <button type="submit" class="btn-submit">AUTHENTICATE_</button>
-            </form>
-        </div>
-    {% else %}
-        <div class="admin-dashboard">
-            <div class="dashboard-header">
-                <h2>ADMIN_DASHBOARD</h2>
-                <div class="dashboard-actions">
-                    <a href="/write" class="btn-primary">CREATE_NEW_POST</a>
-                    <a href="/admin/backup" class="btn-secondary">DOWNLOAD_BACKUP</a>
-                </div>
-            </div>
-            
-            <div class="brutalist-divider"></div>
-            
-            <h3>EXISTING_POSTS_</h3>
-            <div class="admin-posts-list">
-                {% if posts %}
-                    <table class="admin-table">
-                        <thead>
-                            <tr>
-                                <th style="width: 15%;">DATE</th>
-                                <th style="width: 70%;">TITLE</th>
-                                <th style="width: 15%; text-align: center;">ACTION</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for post in posts %}
-                                <tr>
-                                    <td data-label="DATE">{{ post.created_at[:10] }}</td>
-                                    <td data-label="TITLE"><a href="/post/{{ post.slug }}" target="_blank" class="post-preview-link">{{ post.title }}</a></td>
-                                    <td data-label="ACTION" style="text-align: center;"><a href="/edit/{{ post.slug }}" class="edit-link">EDIT</a></td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                {% else %}
-                    <div class="empty-state">
-                        <p>No posts published yet.</p>
-                    </div>
-                {% endif %}
-            </div>
-        </div>
-    {% endif %}
+{% if not authenticated %}
+<div class="admin-login-card"><p class="eyebrow">YOUR WRITING SPACE</p><h1>Welcome back.</h1><p class="subtitle">Sign in to tend to your little corner of the internet.</p>
+{% if error %}<div class="error-banner" role="alert">{{ error }}</div>{% endif %}
+<form action="/admin" method="POST"><div class="form-group"><label for="password">Password</label><input type="password" id="password" name="password" autocomplete="current-password" required placeholder="Enter your admin password" autofocus></div><button type="submit" class="btn-primary">Sign in</button></form></div>
+{% else %}
+<div class="dashboard-header"><div><p class="eyebrow">YOUR WRITING SPACE</p><h1>The dashboard<span class="accent">.</span></h1><p class="subtitle">Make room for your next idea.</p></div><a href="/write" class="btn-primary">+ New post</a></div>
+<div class="section-heading"><h2>Published posts</h2><span>{{ posts|length }} total</span></div>
+{% if posts %}<table class="admin-table"><thead><tr><th>Title</th><th>Published</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>{% for post in posts %}<tr><td><a href="/post/{{ post.slug }}" class="post-preview-link">{{ post.title }}</a></td><td class="table-date">{{ post.created_at[:10] }}</td><td><a href="/edit/{{ post.slug }}" class="edit-link" aria-label="Edit {{ post.title }}">Edit</a></td></tr>{% endfor %}</tbody></table>{% else %}<div class="empty-state"><h3>Your story starts here.</h3><p>Create your first post and give that idea a home.</p><a href="/write" class="text-link">Write a post</a></div>{% endif %}
+<section class="backup-section" aria-labelledby="backup-heading"><div class="section-heading"><h2 id="backup-heading">Keep your words safe</h2><span>Backup & restore</span></div><div class="backup-grid">
+<div class="backup-card"><span class="card-label">EXPORT</span><h3>A copy to keep.</h3><p>Download all your posts and uploaded images in one ZIP file.</p><a href="/admin/backup" class="btn-secondary">Download backup</a></div>
+<div class="backup-card"><span class="card-label">IMPORT</span><h3>Pick up where you left off.</h3><p>Restore a blog backup. Existing posts and files are kept; only missing items are added.</p><form id="restore-form" action="/admin/restore" method="POST" enctype="multipart/form-data"><label for="backup-file" class="sr-only">Backup ZIP file (maximum 50 MB)</label><input type="file" id="backup-file" name="file" accept=".zip,application/zip" required><button type="submit" class="btn-secondary" id="restore-button">Restore backup</button></form></div>
+</div><div id="restore-status" role="status" aria-live="polite" hidden></div></section>
+<script src="/static/js/admin.js" defer></script>
+{% endif %}
 </section>
 {% endblock %}

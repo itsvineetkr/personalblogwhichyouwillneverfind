@@ -1,63 +1,34 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Blog{% endblock %}</title>
+    <meta name="description" content="Notes, ideas, and observations by Vineet Kumar.">
+    <title>{% block title %}_LOG — Vineet Kumar{% endblock %}</title>
+    <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
     <link rel="stylesheet" href="/static/css/style.css">
 </head>
-
 <body>
-    <header class="site-header">
-        <div class="header-container">
-            <a href="/" class="site-logo">_LOG</a>
-            <nav class="site-nav">
-                <button id="theme-toggle" class="theme-btn" aria-label="Toggle light/dark theme">THEME</button>
-            </nav>
+    <a href="#main" class="skip-link">Skip to content</a>
+    <header class="site-header"><div class="header-container">
+        <a href="/" class="site-logo" aria-label="Log home">_LOG<span class="logo-period">.</span></a>
+        <nav class="site-nav" aria-label="Main navigation">
+            <a href="/" class="nav-link">Journal</a>
+            <span class="nav-divider"></span>
+            <button id="theme-toggle" class="theme-btn" aria-label="Toggle dark theme" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20.6 13.1A9 9 0 0 1 10.9 3.4 9 9 0 1 0 20.6 13.1Z"/></svg></button>
+        </nav>
+    </div></header>
+    <main id="main" class="main-content">{% block content %}{% endblock %}</main>
+    <footer class="site-footer"><div class="footer-container">
+        <div><span class="footer-name">Vineet Kumar</span><span class="footer-note">A small corner of the internet.</span></div>
+        <div class="footer-admin-links">
+            {% if request.cookies.get("admin_password") %}<a href="/admin">Dashboard</a><a href="/logout">Sign out</a>{% else %}<a href="/admin">Admin</a>{% endif %}
         </div>
-    </header>
-
-    <main class="main-content">
-        {% block content %}{% endblock %}
-    </main>
-
-    <footer class="site-footer">
-        <div class="footer-container">
-            <p>Vineet Kumar</p>
-            <div class="footer-admin-links">
-                {% if request.cookies.get("admin_password") %}
-                <a href="/admin" class="footer-admin-link">[dashboard]</a>
-                <a href="/logout" class="footer-admin-link">[logout]</a>
-                {% else %}
-                <a href="/admin" class="footer-admin-link">[admin]</a>
-                {% endif %}
-            </div>
-        </div>
-    </footer>
-
+    </div></footer>
     <script>
-        // Theme logic
-        const themeToggle = document.getElementById('theme-toggle');
-        const htmlElement = document.documentElement;
-
-        // Check stored theme or system preference
-        const savedTheme = localStorage.getItem('theme');
-        const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-
-        if (savedTheme) {
-            htmlElement.setAttribute('data-theme', savedTheme);
-        } else if (systemPrefersDark) {
-            htmlElement.setAttribute('data-theme', 'dark');
-        }
-
-        themeToggle.addEventListener('click', () => {
-            const currentTheme = htmlElement.getAttribute('data-theme');
-            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-            htmlElement.setAttribute('data-theme', newTheme);
-            localStorage.setItem('theme', newTheme);
-        });
+        const toggle=document.getElementById('theme-toggle');
+        function syncTheme(){toggle.setAttribute('aria-pressed',document.documentElement.dataset.theme==='dark')}
+        syncTheme();toggle.addEventListener('click',()=>{const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=theme;try{localStorage.setItem('theme',theme)}catch(e){}syncTheme()});
     </script>
 </body>
-
 </html>

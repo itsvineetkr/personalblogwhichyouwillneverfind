@@ -6,15 +6,15 @@
 <article class="reading-container">
     <header class="post-header">
         <div class="navigation-row">
-            <a href="/" class="back-link">← BACK_TO_FEED</a>
+            <a href="/" class="back-link">All writing</a>
         </div>
         <h1 class="post-title-main">{{ post.title }}</h1>
         <div class="post-meta-details">
-            <span class="meta-item">PUBLISHED: {{ post.created_at[:16] }}</span>
+            <span class="meta-item">{{ post.created_at[:16] }}</span>
         </div>
     </header>
     
-    <div class="brutalist-divider"></div>
+    <div class="divider"></div>
     
     <div class="post-body">
         {{ post.content | markdown | safe }}

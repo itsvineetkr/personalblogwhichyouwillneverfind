@@ -1,28 +1,18 @@
 {% extends "base.html" %}
-
-{% block title %}LOG_ROOM{% endblock %}
-
 {% block content %}
 <section class="intro-section">
-    <h1 class="glitch-title">WRITINGS</h1>
+    <p class="eyebrow">THE PERSONAL JOURNAL OF VINEET KUMAR</p>
+    <h1>Thoughts, collected<span class="accent">.</span></h1>
+    <p class="subtitle">A place for ideas, observations, and things worth writing down.</p>
 </section>
-
-<section class="posts-list">
-    {% if posts %}
+<section class="posts-list" aria-labelledby="writing-heading">
+    <div class="section-heading"><h2 id="writing-heading">The journal</h2><span>{{ posts|length }} {{ 'entry' if posts|length == 1 else 'entries' }}</span></div>
     {% for post in posts %}
     <a href="/post/{{ post.slug }}" class="post-item">
-        <div class="post-meta">
-            <span class="post-date">[{{ post.created_at[:10] }}]</span>
-        </div>
-        <div class="post-info">
-            <h2 class="post-title">{{ post.title }}</h2>
-        </div>
+        <div class="post-meta"><time datetime="{{ post.created_at[:10] }}">{{ post.created_at[:10] }}</time></div>
+        <div class="post-info"><h2 class="post-title">{{ post.title }}</h2><p class="post-excerpt">{{ post.content | markdown | striptags | truncate(145) }}</p><span class="reading-time">{{ [1, (post.content.split()|length / 200)|round(0, 'ceil')|int]|max }} min read</span></div>
+        <span class="entry-mark" aria-hidden="true">+</span>
     </a>
-    {% endfor %}
-    {% else %}
-    <div class="empty-state">
-        <p>DB_STATUS: EMPTY</p>
-    </div>
-    {% endif %}
+    {% else %}<div class="empty-state"><span class="empty-symbol" aria-hidden="true">✳</span><h3>A fresh page.</h3><p>The first entry is yet to be written. Come back soon.</p></div>{% endfor %}
 </section>
 {% endblock %}

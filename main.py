@@ -3,6 +3,8 @@ import shutil
 import uuid
 import io
 import zipfile
+from pathlib import Path
+from backup import parse_backup, MAX_ARCHIVE_SIZE
 from fastapi import FastAPI, Request, Form, File, UploadFile, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -11,10 +13,9 @@ from fastapi.responses import StreamingResponse
 from dotenv import load_dotenv
 import markdown
 
-import database
-
-# Load environment variables
+# Load environment variables before initializing the database client.
 load_dotenv()
+import database
 
 ADMIN_PASSWORD = os.getenv("BLOG_ADMIN_PASSWORD", "admin123")
 
@@ -118,7 +119,7 @@ async def download_backup(request: Request):
             for root, _, files in os.walk(upload_dir):
                 for file in files:
                     file_path = os.path.join(root, file)
-                    zip_file.write(file_path, os.path.join("uploads", file))
+                    zip_file.write(file_path, "uploads/" + os.path.relpath(file_path, upload_dir))
                     
     zip_buffer.seek(0)
     return StreamingResponse(
@@ -126,6 +127,40 @@ async def download_backup(request: Request):
         media_type="application/zip",
         headers={"Content-Disposition": "attachment; filename=blog_backup.zip"}
     )
+
+@app.post("/admin/restore")
+async def restore_backup(request: Request, file: UploadFile = File(...)):
+    if not is_authenticated(request):
+        return JSONResponse(status_code=401, content={"error": "Please sign in before restoring a backup."})
+    try:
+        data = await file.read(MAX_ARCHIVE_SIZE + 1)
+        posts, uploads = parse_backup(data)
+        upload_root = Path("static/uploads").resolve()
+        # Validate every destination before changing any data.
+        for relative, _ in uploads:
+            destination = upload_root.joinpath(*relative.parts)
+            if not destination.resolve().is_relative_to(upload_root):
+                raise ValueError("An upload path points outside the uploads directory.")
+            if any(parent.exists() and not parent.is_dir() for parent in destination.parents):
+                raise ValueError("An upload folder conflicts with an existing file.")
+            if destination.exists() and not destination.is_file():
+                raise ValueError("An upload path conflicts with an existing directory.")
+        restored = await database.restore_posts(posts)
+        image_count = 0
+        for relative, contents in uploads:
+            destination = upload_root.joinpath(*relative.parts)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                with destination.open("xb") as output:
+                    output.write(contents)
+                image_count += 1
+            except FileExistsError:
+                pass
+        return {"message": f"Restored {restored} posts and {image_count} files. Existing items were kept.", "restored": restored}
+    except ValueError as exc:
+        return JSONResponse(status_code=400, content={"error": str(exc)})
+    finally:
+        await file.close()
 
 # Write Post Page
 @app.get("/write", response_class=HTMLResponse)

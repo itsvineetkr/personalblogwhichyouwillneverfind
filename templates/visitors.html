@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Visitors — _LOG{% endblock %}
+{% macro fields(values) %}
+<dl class="visitor-fields">{% for key, value in values.items() %}<div><dt>{{ key|replace('_', ' ')|capitalize }}</dt><dd>{% if value is none or value == '' %}Unavailable{% elif value is sameas true %}Yes{% elif value is sameas false %}No{% else %}{{ value }}{% endif %}</dd></div>{% endfor %}</dl>
+{% endmacro %}
+{% block content %}
+<section class="admin-section">
+    <div class="dashboard-header"><div><p class="eyebrow">YOUR AUDIENCE</p><h1>Visits, in view<span class="accent">.</span></h1><p class="subtitle">Page views and the details each browser makes available.</p></div><a class="btn-secondary" href="/admin">Dashboard</a></div>
+    <div class="notice">{{ 'Collection is enabled.' if enabled else 'Collection is disabled.' }} {% if retention %}New visits are retained for {{ retention }} days.{% else %}Automatic expiry is disabled for new visits.{% endif %} Times below are UTC. These are page views, not unique people.</div>
+    <p class="visitor-note">Signed-in admin visits and requests with privacy opt-out signals are excluded. Location is approximate; browser details are self-reported. “Unavailable” means the browser or configured database did not supply a value.</p>
+    {% if error %}<div class="error-banner" role="alert">{{ error }}</div>{% endif %}
+    <div class="section-heading"><h2>Recent visits</h2><span>Page {{ page }}</span></div>
+    {% for visit in visits %}
+    <details class="visitor-record">
+        <summary><span><strong>{{ visit.path }}</strong><span class="visitor-summary">{{ visit.ip_address or 'Unknown IP' }} · {{ visit.browser }} · {{ visit.device_type }}{% if visit.ip_details.get('country') %} · {{ visit.ip_details.country }}{% endif %}</span></span><time>{{ visit.visited_at.strftime('%Y-%m-%d %H:%M:%S') }} UTC</time></summary>
+        <div class="visitor-detail">
+            <h3>Visit & device</h3>
+            {{ fields({'IP address': visit.ip_address, 'Referring website': visit.referrer, 'Browser': visit.browser, 'Browser version': visit.browser_version, 'Operating system': visit.operating_system, 'OS version': visit.os_version, 'Device type': visit.device_type, 'Manufacturer': visit.device_manufacturer, 'Model (user agent)': visit.device_model, 'Preferred language (header)': visit.preferred_language, 'Bot (user agent)': visit.is_bot}) }}
+            <h3>Approximate IP location & network</h3>
+            {{ fields({'Country': visit.ip_details.get('country'), 'State / region': visit.ip_details.get('region'), 'City': visit.ip_details.get('city'), 'PIN / postal code': visit.ip_details.get('postal_code'), 'Location accuracy radius (km)': visit.ip_details.get('location_accuracy_km'), 'ISP': visit.ip_details.get('isp'), 'Network organization (ASN)': visit.ip_details.get('network_organization'), 'ASN': visit.ip_details.get('asn'), 'VPN indicator': visit.ip_details.get('is_vpn'), 'Public proxy indicator': visit.ip_details.get('is_proxy'), 'Tor indicator': visit.ip_details.get('is_tor'), 'Hosting provider indicator': visit.ip_details.get('is_hosting_provider')}) }}
+            <h3>Browser-reported details</h3>
+            {% if visit.details_received_at %}{{ fields(visit.details) }}{% else %}<p class="visitor-note">No browser report received. JavaScript may be disabled, blocked, or still loading.</p>{% endif %}
+            <h3>User agent</h3><p class="visitor-agent">{{ visit.user_agent or 'Unavailable' }}</p>
+        </div>
+    </details>
+    {% else %}{% if not error %}<div class="empty-state"><h3>No visits here yet.</h3><p>Public journal visits will appear here as they arrive.</p></div>{% endif %}{% endfor %}
+    <nav class="visitor-pagination" aria-label="Visitor pages">{% if page > 1 %}<a class="btn-secondary" href="/admin/visitors?page={{ page - 1 }}">Newer visits</a>{% endif %}{% if has_next %}<a class="btn-secondary" href="/admin/visitors?page={{ page + 1 }}">Older visits</a>{% endif %}</nav>
+</section>
+{% endblock %}

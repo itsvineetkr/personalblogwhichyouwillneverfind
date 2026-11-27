@@ -829,3 +829,25 @@ button:disabled {
     }
 }
 
+
+/* Private visitor analytics */
+.visitor-note { color: var(--muted); font-size: 14px; margin: 20px 0 28px; }
+.visitor-record { border-bottom: 1px solid var(--border); }
+.visitor-record summary { display: flex; justify-content: space-between; gap: 20px; align-items: center; padding: 22px 0; cursor: pointer; }
+.visitor-record summary strong { font-weight: 500; overflow-wrap: anywhere; }
+.visitor-record summary time { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.visitor-summary { display: block; color: var(--muted); font-size: 13px; margin-top: 5px; }
+.visitor-record[open] summary { color: var(--accent); }
+.visitor-detail { padding: 8px 24px 28px; background: var(--surface); border-radius: 6px; margin-bottom: 20px; }
+.visitor-detail h3 { font-size: 16px; font-weight: 500; padding-top: 20px; }
+.visitor-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 30px; margin: 16px 0; }
+.visitor-fields div { min-width: 0; }
+.visitor-fields dt { font-size: 12px; color: var(--muted); }
+.visitor-fields dd { margin: 3px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+.visitor-agent { font: 12px/1.8 var(--mono); overflow-wrap: anywhere; margin-top: 12px; }
+.visitor-pagination { display: flex; gap: 16px; margin-top: 24px; }
+@media (max-width: 600px) {
+    .visitor-record summary { align-items: flex-start; flex-direction: column; gap: 8px; }
+    .visitor-fields { grid-template-columns: 1fr; }
+    .visitor-detail { padding: 8px 16px 24px; }
+}

@@ -35,7 +35,7 @@ templates = Jinja2Templates(directory="templates")
 
 # Change asset URLs whenever their contents change so deployments bypass stale caches.
 asset_urls = {}
-for asset_name in ("css/style.css", "js/editor.js", "js/admin.js"):
+for asset_name in ("css/style.css", "js/editor.js", "js/admin.js", "js/analytics.js"):
     digest = hashlib.sha256(Path("static", asset_name).read_bytes()).hexdigest()[:12]
     asset_urls[asset_name] = f"/static/{asset_name}?v={digest}"
 templates.env.globals["asset_urls"] = asset_urls
@@ -55,9 +55,7 @@ def is_authenticated(request: Request) -> bool:
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
     posts = await database.get_posts()
-    return templates.TemplateResponse(
-        "index.html", 
-        {"request": request, "posts": posts}
+    return templates.TemplateResponse(request=request, name="index.html", context={"request": request, "posts": posts}
     )
 
 @app.get("/post/{slug}", response_class=HTMLResponse)
@@ -65,9 +63,7 @@ async def view_post(request: Request, slug: str):
     post = await database.get_post_by_slug(slug)
     if not post:
         raise HTTPException(status_code=404, detail="Post not found")
-    return templates.TemplateResponse(
-        "post.html", 
-        {"request": request, "post": post}
+    return templates.TemplateResponse(request=request, name="post.html", context={"request": request, "post": post}
     )
 
 # Admin Dashboard & Login
@@ -75,13 +71,9 @@ async def view_post(request: Request, slug: str):
 async def admin_page(request: Request):
     if is_authenticated(request):
         posts = await database.get_posts()
-        return templates.TemplateResponse(
-            "admin.html",
-            {"request": request, "posts": posts, "authenticated": True}
+        return templates.TemplateResponse(request=request, name="admin.html", context={"request": request, "posts": posts, "authenticated": True}
         )
-    return templates.TemplateResponse(
-        "admin.html",
-        {"request": request, "authenticated": False}
+    return templates.TemplateResponse(request=request, name="admin.html", context={"request": request, "authenticated": False}
     )
 
 @app.post("/admin")
@@ -91,9 +83,7 @@ async def admin_login(request: Request, password: str = Form(...)):
         response.set_cookie(key="admin_password", value=password, httponly=True)
         return response
     
-    return templates.TemplateResponse(
-        "admin.html",
-        {"request": request, "authenticated": False, "error": "Incorrect password."}
+    return templates.TemplateResponse(request=request, name="admin.html", context={"request": request, "authenticated": False, "error": "Incorrect password."}
     )
 
 @app.get("/logout")
@@ -175,9 +165,7 @@ async def restore_backup(request: Request, file: UploadFile = File(...)):
 async def write_page(request: Request):
     if not is_authenticated(request):
         return RedirectResponse(url="/admin", status_code=303)
-    return templates.TemplateResponse(
-        "editor.html", 
-        {"request": request, "post": None, "action": "/write"}
+    return templates.TemplateResponse(request=request, name="editor.html", context={"request": request, "post": None, "action": "/write"}
     )
 
 @app.post("/write")
@@ -201,9 +189,7 @@ async def edit_page(request: Request, slug: str):
     post = await database.get_post_by_slug(slug)
     if not post:
         raise HTTPException(status_code=404, detail="Post not found")
-    return templates.TemplateResponse(
-        "editor.html", 
-        {"request": request, "post": post, "action": f"/edit/{slug}"}
+    return templates.TemplateResponse(request=request, name="editor.html", context={"request": request, "post": post, "action": f"/edit/{slug}"}
     )
 
 @app.post("/edit/{slug}")
@@ -244,3 +230,7 @@ async def upload_image(
         shutil.copyfileobj(file.file, buffer)
         
     return {"url": f"/static/uploads/{filename}"}
+
+
+from analytics import register_analytics
+register_analytics(app, templates, is_authenticated)

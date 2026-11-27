@@ -30,5 +30,8 @@
         function syncTheme(){toggle.setAttribute('aria-pressed',document.documentElement.dataset.theme==='dark')}
         syncTheme();toggle.addEventListener('click',()=>{const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=theme;try{localStorage.setItem('theme',theme)}catch(e){}syncTheme()});
     </script>
+    {% if request.state.visit_token %}
+    <script src="{{ asset_urls['js/analytics.js'] }}" data-visit-token="{{ request.state.visit_token }}" defer></script>
+    {% endif %}
 </body>
 </html>

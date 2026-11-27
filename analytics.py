@@ -18,12 +18,13 @@ import geoip2.errors
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from user_agents import parse
+from pymongo.errors import OperationFailure
 
 import database
 
 log = logging.getLogger(__name__)
 ENABLED = os.getenv('VISITOR_ANALYTICS_ENABLED', 'true').lower() == 'true'
-RETENTION_DAYS = max(0, int(os.getenv('VISITOR_RETENTION_DAYS', '90')))
+RETENTION_DAYS = max(0, int(os.getenv('VISITOR_RETENTION_DAYS', '0')))
 COLLECTION = database.db['visits']
 TEXT_FIELDS = {'language', 'languages', 'timezone', 'platform', 'device_model', 'platform_version',
                'architecture', 'browser_full_version', 'gpu_vendor', 'gpu_renderer', 'network_type', 'network_effective_type'}
@@ -124,11 +125,25 @@ def register_analytics(app, templates, is_authenticated):
     secret = os.getenv("VISITOR_SIGNING_SECRET") or secrets.token_hex(32)
     @app.on_event('startup')
     async def prepare_analytics():
+        if RETENTION_DAYS == 0:
+            # Disable deletion before clearing expiry dates on existing visits.
+            try:
+                try:
+                    await asyncio.wait_for(COLLECTION.drop_index('expires_at_1'), timeout=10)
+                except OperationFailure as exc:
+                    if exc.code not in (26, 27):  # Collection/index does not exist yet.
+                        raise
+                await asyncio.wait_for(COLLECTION.update_many(
+                    {'expires_at': {'$exists': True}}, {'$unset': {'expires_at': ''}}
+                ), timeout=30)
+            except Exception:
+                log.exception('Could not disable visitor expiry; check MongoDB permissions and restart')
         if not ENABLED:
             return
         try:
             await asyncio.wait_for(COLLECTION.create_index([('visited_at', -1), ('_id', -1)]), timeout=3)
-            await asyncio.wait_for(COLLECTION.create_index('expires_at', expireAfterSeconds=0), timeout=3)
+            if RETENTION_DAYS:
+                await asyncio.wait_for(COLLECTION.create_index('expires_at', expireAfterSeconds=0), timeout=3)
         except Exception:
             log.warning('Visitor analytics indexes could not be prepared')
 

@@ -18,12 +18,12 @@ Set in `.env` before rebuilding/restarting:
 
 ```dotenv
 VISITOR_ANALYTICS_ENABLED=true
-VISITOR_RETENTION_DAYS=90
+VISITOR_RETENTION_DAYS=0
 ```
 
 For multiple app workers or replicas, set `VISITOR_SIGNING_SECRET` to the same securely generated random secret on each instance (at least 32 random bytes). Otherwise the single-worker deployment generates a process-local signing key and pending page tokens expire on restart. Do not reuse your admin password as this secret.
 
-New records get an expiry timestamp and MongoDB removes expired records asynchronously via its TTL index. `0` keeps newly created records indefinitely. Changing this setting only affects new records; previously assigned expiry dates remain in place. Disabling collection does not hide or delete old records.
+`0` (the default) retains visits indefinitely. On startup, the app removes its existing expiry index and clears expiry timestamps from previously stored visits. MongoDB credentials need drop-index and update access for this migration; check startup logs for failures. Records already deleted cannot be recovered. A positive value enables retention for that many days for new visits, using MongoDB’s asynchronous TTL deletion. Disabling collection does not hide or delete old records.
 
 Authenticated admin visits, Do Not Track (`DNT: 1`), and Global Privacy Control (`Sec-GPC: 1`) are excluded. Browser-side opt-out signals also prevent the detail report. If only the JavaScript signal is available, the initial server record may already exist. No cookies, persistent visitor IDs, canvas fingerprints, or incognito detection are used. Each page response has a short-lived signed token, and only one detail report can update its existing record.
 

@@ -41,6 +41,8 @@ class AnalyticsRouteTests(unittest.TestCase):
         self.collection.insert_one = AsyncMock()
         self.collection.update_one = AsyncMock()
         self.collection.create_index = AsyncMock()
+        self.collection.drop_index = AsyncMock()
+        self.collection.update_many = AsyncMock()
         self.cursor = self.collection.find.return_value
         self.cursor.sort.return_value = self.cursor
         self.cursor.skip.return_value = self.cursor
@@ -48,6 +50,7 @@ class AnalyticsRouteTests(unittest.TestCase):
         self.cursor.to_list = AsyncMock(return_value=[])
         self.patches = [patch.object(analytics, 'COLLECTION', self.collection),
                         patch.object(analytics, 'ENABLED', True),
+                        patch.object(analytics, 'RETENTION_DAYS', 90),
                         patch.object(main.database, 'get_posts', AsyncMock(return_value=[])),
                         patch.object(analytics, 'ip_details', return_value={})]
         for item in self.patches:
@@ -110,6 +113,22 @@ class AnalyticsRouteTests(unittest.TestCase):
             pass
         self.collection.create_index.assert_any_await([('visited_at', -1), ('_id', -1)])
         self.collection.create_index.assert_any_await('expires_at', expireAfterSeconds=0)
+
+    def test_indefinite_retention_removes_existing_expiry(self):
+        with patch.object(analytics, 'RETENTION_DAYS', 0):
+            with TestClient(main.app) as client:
+                self.assertEqual(client.get('/').status_code, 200)
+        self.collection.drop_index.assert_awaited_once_with('expires_at_1')
+        self.collection.update_many.assert_awaited_once_with(
+            {'expires_at': {'$exists': True}}, {'$unset': {'expires_at': ''}})
+        self.assertNotIn('expires_at', self.collection.insert_one.await_args.args[0])
+        self.collection.create_index.assert_awaited_once_with([('visited_at', -1), ('_id', -1)])
+
+    def test_indefinite_retention_handles_missing_index(self):
+        self.collection.drop_index.side_effect = analytics.OperationFailure('Index not found', code=27)
+        with patch.object(analytics, 'RETENTION_DAYS', 0), TestClient(main.app):
+            pass
+        self.collection.update_many.assert_awaited_once()
 
     def test_failed_geo_lookup_still_saves_visit(self):
         with patch.object(analytics, 'ip_details', side_effect=RuntimeError('unavailable')):
